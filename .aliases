@@ -192,3 +192,13 @@ alias open="termux-open"
 # Misc
 alias speedtest='python "$HOME/speedtest-tui/speedtest.py"'
 alias ubl-go='python3 "$HOME/herorbl.py"'
+
+# Credentials (encrypted backup/restore via helper/credentials.sh)
+if [[ -f "$HOME/myTermux/helper/credentials.sh" ]]; then
+  MYTERMUX_CRED_SCRIPT="$HOME/myTermux/helper/credentials.sh"
+elif [[ -f "/storage/emulated/0/#Git/myTermux/helper/credentials.sh" ]]; then
+  MYTERMUX_CRED_SCRIPT="/storage/emulated/0/#Git/myTermux/helper/credentials.sh"
+fi
+
+alias backup='bash "${MYTERMUX_CRED_SCRIPT:-$HOME/myTermux/helper/credentials.sh}" backup'
+alias restore='bash "${MYTERMUX_CRED_SCRIPT:-$HOME/myTermux/helper/credentials.sh}" restore'
