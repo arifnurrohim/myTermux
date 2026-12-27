@@ -2,7 +2,7 @@
 
 PACKAGES=(
   awesomeshot bat curl clang eza fzf git imagemagick
-  inotify-tools lf mpd mpc neofetch neovim openssh
+  inotify-tools lf mpd mpc neofetch neovim opencode openssh
   termux-api tmux zsh
 )
 
