@@ -20,6 +20,8 @@ function main() {
   packages
   switchCase "Install" "Packages" installPackages
 
+  optionalPackages
+
   dotFiles
   backupDotFiles
   switchCase "Install" "Dotfiles" installDotFiles

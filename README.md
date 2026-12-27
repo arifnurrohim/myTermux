@@ -89,7 +89,10 @@ export COLUMNS LINES
 
 ![banner_out](https://user-images.githubusercontent.com/64394320/170211059-9d740d4f-b657-4da5-a319-a3e09af0be3b.png)
 
-> Then follow the installation until it's finished
+> Then follow the installation until it's finished. After the main packages,
+> the installer shows optional packages (`cloudflared`, `ffmpeg`, `gping`,
+> `nodejs`, `python`, `sshpass`) that you can select by number, install `all`,
+> or skip with Enter.
 
   </details>
 

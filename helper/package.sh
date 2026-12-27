@@ -1,10 +1,36 @@
 #!/usr/bin/env bash
 
 PACKAGES=(
-  awesomeshot bat cloudflared curl clang eza ffmpeg fzf git gping
-  imagemagick inotify-tools lf mpd mpc neofetch neovim nodejs
-  openssh python sshpass termux-api tmux zsh
+  awesomeshot bat curl clang eza fzf git imagemagick
+  inotify-tools lf mpd mpc neofetch neovim openssh
+  termux-api tmux zsh
 )
+
+# Extra tools used by this configuration. These are selectable during install
+# so the installer does not force optional packages onto every device.
+OPTIONAL_PACKAGES=(
+  cloudflared
+  ffmpeg
+  gping
+  nodejs
+  python
+  sshpass
+)
+
+OPTIONAL_DESCRIPTIONS=(
+  "Cloudflare Tunnel client (dolls SSH alias)"
+  "Video converter (convi alias)"
+  "Ping with graph (gp alias)"
+  "JavaScript runtime (repocek alias)"
+  "Python runtime (speedtest, ubl-go)"
+  "SSH password helper (loc, tal, dolls)"
+)
+
+function isPackageInstalled() {
+
+  pkg list-installed "$1" 2> /dev/null | grep -q "^$1/"
+
+}
 
 function packages() {
 
@@ -73,32 +99,150 @@ function packages() {
 
 }
 
-function installPackages() {
+function installPackageList() {
 
   setCursor off
 
-  echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Downloading Packages\n"
-
-  for PACKAGE in "${PACKAGES[@]}"; do
+  for PACKAGE in "$@"; do
 
     start_animation "       Installing ${COLOR_WARNING}'${COLOR_SUCCESS}${PACKAGE}${COLOR_WARNING}'${COLOR_BASED} ..."
 
-    pkg i -y $PACKAGE &>/dev/null
-    THIS_PACKAGE=$(pkg list-installed $PACKAGE 2> /dev/null | tail -n 1)
+    pkg i -y "$PACKAGE" &>/dev/null
+    THIS_PACKAGE=$(pkg list-installed "$PACKAGE" 2> /dev/null | tail -n 1)
     CHECK_PACKAGE=${THIS_PACKAGE%/*}
 
-    if [[ $CHECK_PACKAGE == $PACKAGE ]]; then
+    if [[ $CHECK_PACKAGE == "$PACKAGE" ]]; then
 
-      stop_animation $? || exit 1
+      stop_animation 0 || exit 1
 
     else
 
-      stop_animation $?
+      stop_animation 1
 
     fi
 
   done
 
+}
+
+function installPackages() {
+
+  echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Downloading Packages\n"
+
+  installPackageList "${PACKAGES[@]}"
+
   setCursor on
+
+}
+
+function optionalPackages() {
+
+  setCursor on
+
+  echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Optional Packages\n"
+  echo -e "    Extra tools used by this configuration. Choose only what you need.\n"
+
+  for i in "${!OPTIONAL_PACKAGES[@]}"; do
+
+    PACKAGE="${OPTIONAL_PACKAGES[$i]}"
+    DESCRIPTION="${OPTIONAL_DESCRIPTIONS[$i]}"
+
+    if isPackageInstalled "$PACKAGE"; then
+      STATUS="${COLOR_SUCCESS}installed${COLOR_BASED}"
+    else
+      STATUS="${COLOR_WARNING}not installed${COLOR_BASED}"
+    fi
+
+    printf "    [${COLOR_WARNING}%2d${COLOR_BASED}] ${COLOR_SUCCESS}%-14s${COLOR_BASED} %-40s %b\n" "$((i + 1))" "$PACKAGE" "$DESCRIPTION" "$STATUS"
+
+  done
+
+  echo -e "\n    Enter numbers separated by space (e.g. ${COLOR_SUCCESS}1 3 5${COLOR_BASED}),"
+  echo -e "    type ${COLOR_SUCCESS}all${COLOR_BASED} for everything, or press ${COLOR_SUCCESS}Enter${COLOR_BASED} to skip.\n"
+
+  SELECTED_PACKAGES=()
+
+  while :; do
+
+    read -r -p "    Select optional packages: " OPTIONAL_CHOICE
+
+    SELECTED_PACKAGES=()
+
+    # Empty input = skip optional packages
+    if [[ -z "${OPTIONAL_CHOICE// /}" ]]; then
+      break
+    fi
+
+    if [[ "${OPTIONAL_CHOICE,,}" == "all" || "${OPTIONAL_CHOICE,,}" == "a" ]]; then
+      SELECTED_PACKAGES=("${OPTIONAL_PACKAGES[@]}")
+      break
+    fi
+
+    VALID=1
+
+    for TOKEN in ${OPTIONAL_CHOICE//,/ }; do
+
+      CHOICE_PACKAGE=""
+
+      if [[ "$TOKEN" =~ ^[0-9]+$ ]]; then
+
+        if (( TOKEN >= 1 && TOKEN <= ${#OPTIONAL_PACKAGES[@]} )); then
+          CHOICE_PACKAGE="${OPTIONAL_PACKAGES[$((TOKEN - 1))]}"
+        else
+          VALID=0
+        fi
+
+      else
+
+        for i in "${!OPTIONAL_PACKAGES[@]}"; do
+          if [[ "${OPTIONAL_PACKAGES[$i]}" == "$TOKEN" ]]; then
+            CHOICE_PACKAGE="${OPTIONAL_PACKAGES[$i]}"
+            break
+          fi
+        done
+
+        [[ -n "$CHOICE_PACKAGE" ]] || VALID=0
+
+      fi
+
+      if [[ -n "$CHOICE_PACKAGE" && " ${SELECTED_PACKAGES[*]} " != *" ${CHOICE_PACKAGE} "* ]]; then
+        SELECTED_PACKAGES+=("$CHOICE_PACKAGE")
+      fi
+
+    done
+
+    if (( VALID )); then
+      break
+    fi
+
+    stat "ERROR" "Danger" "Invalid selection '${COLOR_DANGER}${OPTIONAL_CHOICE}${COLOR_BASED}', use numbers 1-${#OPTIONAL_PACKAGES[@]} or 'all'.\n"
+
+  done
+
+  if (( ${#SELECTED_PACKAGES[@]} == 0 )); then
+    stat "INFO" "Warning" "Optional packages skipped."
+    echo ""
+    return 0
+  fi
+
+  TO_INSTALL=()
+
+  for PACKAGE in "${SELECTED_PACKAGES[@]}"; do
+
+    if isPackageInstalled "$PACKAGE"; then
+      stat "RESULT" "Success" "'${COLOR_SUCCESS}${PACKAGE}${COLOR_BASED}' already installed"
+    else
+      TO_INSTALL+=("$PACKAGE")
+    fi
+
+  done
+
+  if (( ${#TO_INSTALL[@]} > 0 )); then
+    echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Installing Optional Packages\n"
+    installPackageList "${TO_INSTALL[@]}"
+  fi
+
+  setCursor on
+  echo ""
 
 }
