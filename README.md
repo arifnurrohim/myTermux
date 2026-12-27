@@ -124,6 +124,11 @@ The archive is encrypted with AES-256-CBC + PBKDF2 (200k iterations). The
 passphrase is **never** stored in this repo. On the original device it is kept
 at `~/.config/mytermux/credentials.pass` (`chmod 600`).
 
+`backup` also copies the encrypted archive to
+`/storage/emulated/0/Documents/myTermux/credentials.tar.gz.enc`, creating the
+folder if needed. `restore` uses that external copy when it exists, otherwise
+it falls back to the copy in the repo.
+
 ```bash
 # refresh encrypted backup after changing token/settings
 ./helper/credentials.sh backup

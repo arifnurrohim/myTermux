@@ -8,6 +8,8 @@
 
 CRED_REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CRED_ARCHIVE="${MYTERMUX_CRED_ARCHIVE:-${CRED_REPO_ROOT}/credentials/credentials.tar.gz.enc}"
+CRED_EXTERNAL_DIR="${MYTERMUX_CRED_EXTERNAL_DIR:-/storage/emulated/0/Documents/myTermux}"
+CRED_EXTERNAL_ARCHIVE="${CRED_EXTERNAL_DIR}/credentials.tar.gz.enc"
 CRED_PASS_FILE="${MYTERMUX_CRED_PASS_FILE:-${HOME}/.config/mytermux/credentials.pass}"
 CRED_CIPHER_ARGS=(-aes-256-cbc -salt -pbkdf2 -iter 200000 -md sha256)
 
@@ -42,6 +44,14 @@ function credMakeTemp() {
   CRED_TMP="$(mktemp -d "${temp_base}/mytermux-creds.XXXXXX" 2> /dev/null)" || CRED_TMP="$(mktemp -d)" || credDie "Cannot create temporary directory."
   chmod 700 "${CRED_TMP}"
   trap credCleanup EXIT INT TERM
+}
+
+function credFindArchive() {
+  if [[ -f "${CRED_EXTERNAL_ARCHIVE}" ]]; then
+    printf '%s' "${CRED_EXTERNAL_ARCHIVE}"
+  elif [[ -f "${CRED_ARCHIVE}" ]]; then
+    printf '%s' "${CRED_ARCHIVE}"
+  fi
 }
 
 function credPassphrase() {
@@ -97,24 +107,36 @@ function credBackup() {
   chmod 644 "${CRED_ARCHIVE}" 2> /dev/null
 
   echo -e "    [ OK ] > Encrypted credential backup saved: ${CRED_ARCHIVE} (${#files[@]} files)"
+
+  mkdir -p "${CRED_EXTERNAL_DIR}" 2> /dev/null
+  if cp -f "${CRED_ARCHIVE}" "${CRED_EXTERNAL_ARCHIVE}" 2> /dev/null; then
+    chmod 600 "${CRED_EXTERNAL_ARCHIVE}" 2> /dev/null
+    echo -e "    [ OK ] > External credential backup saved: ${CRED_EXTERNAL_ARCHIVE}"
+  else
+    echo -e "    [ WARN ] > Cannot save external credential backup to: ${CRED_EXTERNAL_ARCHIVE}"
+  fi
 }
 
 function credRestore() {
-  [[ -f "${CRED_ARCHIVE}" ]] || credDie "Credential backup not found: ${CRED_ARCHIVE}"
+  local source_archive timestamp path
+  source_archive="$(credFindArchive)"
+
+  [[ -n "${source_archive}" ]] || credDie "Credential backup not found in ${CRED_EXTERNAL_ARCHIVE} or ${CRED_ARCHIVE}"
+
+  echo -e "    [ INFO ] > Restoring credentials from: ${source_archive}"
 
   credPassphrase 0
   credMakeTemp
 
   MYTERMUX_CRED_PASS="${CRED_PASS}" openssl enc -d "${CRED_CIPHER_ARGS[@]}" \
     -pass env:MYTERMUX_CRED_PASS \
-    -in "${CRED_ARCHIVE}" \
+    -in "${source_archive}" \
     -out "${CRED_TMP}/credentials.tar.gz" 2> /dev/null || credDie "Failed to decrypt backup (wrong passphrase or corrupted archive)."
 
   if tar -tzf "${CRED_TMP}/credentials.tar.gz" | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
     credDie "Refusing to extract unsafe archive paths."
   fi
 
-  local timestamp path
   timestamp="$(date +%Y.%m.%d-%H.%M.%S)"
 
   for path in "${CRED_PATHS[@]}"; do
@@ -135,10 +157,13 @@ function credRestore() {
 
 function credentialsRestore() {
 
-  [[ -f "${CRED_ARCHIVE}" ]] || return 0
+  local source_archive
+  source_archive="$(credFindArchive)"
+
+  [[ -n "${source_archive}" ]] || return 0
 
   echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎🔐 Credential Backup\n"
-  echo -e "    Encrypted GitHub CLI + OpenCode credentials found in this repo."
+  echo -e "    Encrypted GitHub CLI + OpenCode credentials found: ${source_archive}"
   echo -e "    Existing files will be backed up with a .backup suffix before restore.\n"
 
   read -r -p "    Restore credentials now? [y/N] " CRED_ANSWER
@@ -158,7 +183,9 @@ function credUsage() {
   echo "Usage: $0 {backup|restore}"
   echo ""
   echo "  backup   Encrypt current GitHub CLI + OpenCode credentials into credentials/credentials.tar.gz.enc"
-  echo "  restore  Decrypt and restore them into \$HOME (existing files are backed up)"
+  echo "           and copy it to ${CRED_EXTERNAL_DIR}/credentials.tar.gz.enc"
+  echo "  restore  Prefer ${CRED_EXTERNAL_ARCHIVE} if present,"
+  echo "           otherwise use the repo backup; existing files are backed up"
   echo ""
   echo "Passphrase: uses \$MYTERMUX_CRED_PASS, ~/.config/mytermux/credentials.pass, or prompts."
 }
