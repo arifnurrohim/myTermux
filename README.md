@@ -98,6 +98,18 @@ export COLUMNS LINES
   </details>
 
   <details>
+  <summary><strong>Change rxfetch device info</strong></summary>
+
+```bash
+setdevicephone    # change phone/model shown by rxfetch
+setdeviceos       # change OS shown by rxfetch
+setdeviceemail    # change user@domain shown by rxfetch
+setdevicekernel   # set custom kernel, or leave empty to use actual `uname -r`
+```
+
+  </details>
+
+  <details>
   <summary><strong>Encrypted GitHub + OpenCode credentials</strong></summary>
 
 This repo includes an encrypted backup at

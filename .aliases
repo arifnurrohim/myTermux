@@ -202,3 +202,9 @@ fi
 
 alias backup='bash "${MYTERMUX_CRED_SCRIPT:-$HOME/myTermux/helper/credentials.sh}" backup'
 alias restore='bash "${MYTERMUX_CRED_SCRIPT:-$HOME/myTermux/helper/credentials.sh}" restore'
+
+# rxfetch device info
+alias setdevicephone='bash ~/.scripts/system/deviceinfo.sh phone'
+alias setdeviceos='bash ~/.scripts/system/deviceinfo.sh os'
+alias setdeviceemail='bash ~/.scripts/system/deviceinfo.sh email'
+alias setdevicekernel='bash ~/.scripts/system/deviceinfo.sh kernel'
