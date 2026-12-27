@@ -1,0 +1,6 @@
+# Private credentials (never commit)
+.config/mytermux/secrets.zsh
+
+# Installer backups
+*.backup
+*.backup/

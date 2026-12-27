@@ -15,7 +15,7 @@ INDEX_LOOP=0
 
 FONT_USED_PATH="${HOME}/.config/mytermux/fonts"
 FONT_USED_FILE_NAME="used.log"
-FONT_USED="$(cat ${FONT_USED_PATH}/${FONT_USED_FILE_NAME})"
+FONT_USED="$(cat ${FONT_USED_PATH}/${FONT_USED_FILE_NAME} 2>/dev/null)"
 
 TERMUX_CONFIGURATION_PATH="${HOME}/.termux"
 TERMUX_CONFIGURATION_FONT_FILE_NAME="font.ttf"
@@ -47,7 +47,7 @@ function listFonts() {
 
     if [ "${FONT_USED}" == "${FONT_FILE_NAME[INDEX_LOOP]}" ]; then
 
-      printf "[${COLOR_SUCCESS}%2s${COLOR_BASED}]  ${COLOR_SUCCESS}%b %-s %b %b % b %b${COLOR_BASED}   ${COLOR_SUCCESS}%-4s${COLOR_BASED}\n" ${INDEX_LOOP} ${FONT_LIST_NAME[INDEX_LOOP]} "--> USED"
+      printf "[${COLOR_SUCCESS}%2s${COLOR_BASED}]  ${COLOR_SUCCESS}%-38s --> ${COLOR_SUCCESS}%-4s${COLOR_BASED}\n" "${INDEX_LOOP}" "${FONT_LIST_NAME[INDEX_LOOP]}" "USED"
 
     else
 
@@ -90,13 +90,15 @@ function selectFont() {
 
         termux-reload-settings
 
-        if [ ! -f ${FONT_USED_PATH}/${FONT_USED_FILE_NAME} ]; then
+        mkdir -p "${FONT_USED_PATH}"
 
-          echo -e "${FONT_FILE_NAME[INDEX_FONT]}" >> ${FONT_USED_PATH}/${FONT_USED_FILE_NAME}
+        if [ ! -s ${FONT_USED_PATH}/${FONT_USED_FILE_NAME} ] || [ -z "${FONT_USED}" ]; then
 
-        elif [ -f ${FONT_USED_PATH}/${FONT_USED_FILE_NAME} ]; then
+          printf '%s\n' "${FONT_FILE_NAME[INDEX_FONT]}" > ${FONT_USED_PATH}/${FONT_USED_FILE_NAME}
 
-          sed -i "s/${FONT_USED}/${FONT_FILE_NAME[INDEX_FONT]}/g" ${FONT_USED_PATH}/${FONT_USED_FILE_NAME}
+        else
+
+          sed -i "s|${FONT_USED}|${FONT_FILE_NAME[INDEX_FONT]}|g" ${FONT_USED_PATH}/${FONT_USED_FILE_NAME}
 
         fi
 

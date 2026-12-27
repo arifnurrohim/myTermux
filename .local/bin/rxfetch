@@ -24,23 +24,28 @@ c9=${bgyellow}
 c10=${bgwhite}
 
 function getCodeName() {
-  codename="$(getprop ro.product.board)"
+  codename="jobs.arifnurrohim"
 }
 
 function getClientBase() {
-  client_base="$(getprop ro.com.google.clientidbase)"
+  client_base="gmail.com"
 }
 
 function getModel() {
-  model="$(getprop ro.product.brand) $(getprop ro.product.model)"
+  local market_name
+  market_name="$(getprop ro.product.marketname 2>/dev/null)"
+  model="${market_name:-POCO F6}"
 }
 
 function getDistro() {
-  os="$(uname -o) $(uname -m)"
+  local version
+  version="$(getprop ro.build.version.release 2>/dev/null)"
+  os="Android ${version:-16}"
 }
 
 function getKernel() {
-  kernel="$(uname -r)"
+  kernel="$(uname -r 2>/dev/null)"
+  [ -n "${kernel}" ] || kernel="6.1.166-Dolls-1.0.3-Stable-Perf"
 }
 
 function getTotalPackages() {
@@ -49,11 +54,11 @@ function getTotalPackages() {
     "apt" )
       packages=$(apt list --installed 2>/dev/null | wc -l)
     ;;
-    
+
     "dpkg" )
       packages=$(dpkg-query -l | wc -l)
     ;;
-    
+
     "" )
       packages="Unknown"
     ;;
@@ -69,7 +74,6 @@ function getUptime() {
 }
 
 function getMemoryUsage() {
-  #memory="$(free --mega | sed -n -E '2s/^[^0-9]*([0-9]+) *([0-9]+).*/'"${space}"'\2 \/ \1MB/p')"
   _MEM="Mem:"
   _GREP_ONE_ROW="$(free --mega | grep "${_MEM}")"
   _TOTAL="$(echo ${_GREP_ONE_ROW} | awk '{print $2}')"
@@ -79,15 +83,18 @@ function getMemoryUsage() {
 }
 
 function getDiskUsage() {
-  _MOUNTED_ON="/data"
-  _GREP_ONE_ROW="$(df -h | grep ${_MOUNTED_ON})"
-  _SIZE="$(echo ${_GREP_ONE_ROW} | awk '{print $2}')"
-  _USED="$(echo ${_GREP_ONE_ROW} | awk '{print $3}')"
-  _AVAIL="$(echo ${_GREP_ONE_ROW} | awk '{print $4}')"
-  _USE="$(echo ${_GREP_ONE_ROW} | awk '{print $5}' | sed 's/%//')"
-  _MOUNTED="$(echo ${_GREP_ONE_ROW} | awk '{print $6}')"
+  _GREP_ONE_ROW="$(df -h /data 2>/dev/null | awk 'NR==2')"
 
-  storage="${_USED}B / ${_SIZE}B = ${_AVAIL}B (${_USE}%)"
+  if [ -n "${_GREP_ONE_ROW}" ]; then
+    _SIZE="$(echo ${_GREP_ONE_ROW} | awk '{print $2}')"
+    _USED="$(echo ${_GREP_ONE_ROW} | awk '{print $3}')"
+    _AVAIL="$(echo ${_GREP_ONE_ROW} | awk '{print $4}')"
+    _USE="$(echo ${_GREP_ONE_ROW} | awk '{print $5}' | sed 's/%//')"
+
+    storage="${_USED}B / ${_SIZE}B = ${_AVAIL}B (${_USE}%)"
+  else
+    storage="Unable to read disk usage"
+  fi
 }
 
 function main() {
@@ -111,18 +118,11 @@ echo -e "  ┃ ${c1}r${c2}x${c7}f${c4}e${c5}t${c6}${c7}c${c1}h${c0}      ${c5}�
 echo -e "  ┣━━━━━━━━━━━━━━━━━━━━━━┫"
 echo -e "  ┃                      ┃  ${c1}phone${c0}  ${model}"
 echo -e "  ┃          ${c3}•${c8}_${c3}•${c0}         ┃  ${c2}os${c0}     ${os}"
-echo -e "  ┃          ${c8}${c0}${c9}oo${c0}${c8}|${c0}         ┃  ${c7}ker${c0}    ${kernel}"
-echo -e "  ┃         ${c8}/${c0}${c10} ${c0}${c8}'\'${c0}        ┃  ${c4}pkgs${c0}   ${packages}"
+echo -e "  ┃          ${c8}${c0}${c9}oo${c0}${c8}|${c0}         ┃  ${c7}kernel${c0} ${kernel}"
+echo -e "  ┃         ${c8}/${c0}${c10} ${c0}${c8}'\'${c0}        ┃  ${c4}pkgs${c0}   ${packages}"
 echo -e "  ┃        ${c9}(${c0}${c8}\_;/${c0}${c9})${c0}        ┃  ${c5}sh${c0}     ${shell}"
 echo -e "  ┃                      ┃  ${c6}up${c0}    ${uptime}"
-echo -e "  ┃   android ${c1}${c0} termux   ┃  ${c1}ram${c0}    ${memory}"
+echo -e "  ┃   arif  ${c1}${c0} termux     ┃  ${c1}ram${c0}    ${memory}"
 echo -e "  ┃                      ┃  ${c2}disk${c0}   ${storage}"
 echo -e "  ┗━━━━━━━━━━━━━━━━━━━━━━┛  ${c1}━━━${c2}━━━${c3}━━━${c4}━━━${c5}━━━${c6}━━━${c7}━━━"
 echo -e "\n\n"
-
-#echo -e "     •_•       "
-#echo -e "     oo|       "
-#echo -e "    / '\'"
-#echo -e "   (\_;/)"
-
-

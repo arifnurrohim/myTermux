@@ -16,6 +16,32 @@ DOTFILES=(
   .zshrc
 )
 
+# Only these paths are owned by the installer. Everything else in
+# ~/.config or ~/.local is left untouched (e.g. gh, opencode, flutter, share).
+# Inside ~/.config/mytermux only repo-managed paths are backed up, so private
+# files like secrets.zsh survive reinstalling.
+CONFIG_ITEMS=(
+  lf
+  mpd
+  mytermux/alert
+  mytermux/colorscheme
+  mytermux/fonts
+  mytermux/secrets.zsh.example
+  mytermux/zsh
+  ncmpcpp
+  neofetch
+)
+
+LOCAL_ITEMS=(
+  bin/gitssh
+  bin/ipconfig
+  bin/macfinder
+  bin/macfinder.php
+  bin/music
+  bin/rxfetch
+  bin/ytdl
+)
+
 
 function dotFiles() {
 
@@ -49,26 +75,41 @@ function backupDotFiles() {
   echo -e ""
   sleep 2s
 
+  TIMESTAMP=$(date +%Y.%m.%d-%H.%M.%S)
+
   for BACKUP_DOTFILE in "${BACKUP_DOTFILES[@]}"; do
 
-    start_animation "       Backup ${COLOR_WARNING}'${COLOR_SUCCESS}${BACKUP_DOTFILE}${COLOR_WARNING}'${COLOR_BASED} ..."
-    sleep 1s
+    if [[ "${BACKUP_DOTFILE}" == ".config" || "${BACKUP_DOTFILE}" == ".local" ]]; then
 
-    if [[ -d "$HOME/$BACKUP_DOTFILE" || -f "$HOME/$BACKUP_DOTFILE" ]]; then
-
-      mv ${HOME}/${BACKUP_DOTFILE} ${HOME}/${BACKUP_DOTFILE}.$(date +%Y.%m.%d-%H.%M.%S).backup
-
-      if [[ -d ${HOME}/${BACKUP_DOTFILE}.$(date +%Y.%m.%d-%H.%M.%S).backup || -f ${HOME}/${BACKUP_DOTFILE}.$(date +%Y.%m.%d-%H.%M.%S).backup ]]; then
-
-        stop_animation $? || exit 1
-
+      if [[ "${BACKUP_DOTFILE}" == ".config" ]]; then
+        ITEMS=("${CONFIG_ITEMS[@]}")
       else
+        ITEMS=("${LOCAL_ITEMS[@]}")
+      fi
+
+      for ITEM in "${ITEMS[@]}"; do
+
+        TARGET="$HOME/${BACKUP_DOTFILE}/${ITEM}"
+
+        start_animation "       Backup ${COLOR_WARNING}'${COLOR_SUCCESS}${BACKUP_DOTFILE}/${ITEM}${COLOR_WARNING}'${COLOR_BASED} ..."
+
+        if [[ -e "${TARGET}" || -L "${TARGET}" ]]; then
+          mv "${TARGET}" "${TARGET}.${TIMESTAMP}.backup"
+        fi
 
         stop_animation $?
 
-      fi
+      done
 
     else
+
+      TARGET="$HOME/${BACKUP_DOTFILE}"
+
+      start_animation "       Backup ${COLOR_WARNING}'${COLOR_SUCCESS}${BACKUP_DOTFILE}${COLOR_WARNING}'${COLOR_BASED} ..."
+
+      if [[ -e "${TARGET}" || -L "${TARGET}" ]]; then
+        mv "${TARGET}" "${TARGET}.${TIMESTAMP}.backup"
+      fi
 
       stop_animation $?
 
@@ -126,5 +167,5 @@ function installDotFiles() {
   echo -e ""
 
   setCursor on
-  
+
 }

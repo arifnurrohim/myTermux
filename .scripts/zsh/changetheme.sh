@@ -11,15 +11,15 @@ for LIBRARY in ${LIBRARYS[@]}; do
 done
 
 ZSH_CUSTOM_THEME_DIR="${HOME}/.oh-my-zsh/custom/themes"
-GET_ZSH_THEME_USED=$(cat ${HOME}/.zshrc | grep ZSH_THEME | sed 's .\{10\}  ' | sed 's/"//g')
+ZSH_CONFIGURATION_PATH="${HOME}/.zshrc"
+GET_ZSH_THEME_USED=$(grep -m1 '^ZSH_THEME=' "${ZSH_CONFIGURATION_PATH}" | cut -d'"' -f2)
 INDEX_LOOP=0
 
 THEME_USED_PATH="${HOME}/.config/mytermux/zsh"
 THEME_USED_FILE_NAME="used.log"
-THEME_USED="$(cat ${THEME_USED_PATH}/${THEME_USED_FILE_NAME})"
+THEME_USED="$(cat ${THEME_USED_PATH}/${THEME_USED_FILE_NAME} 2>/dev/null)"
 
-ZSH_CONFIGURATION_PATH="${HOME}/.zshrc"
-ZSH_CONFIGURATION_THEME_USED="$(echo ${THEME_USED} | sed 's/.zsh-theme//g')"
+ZSH_CONFIGURATION_THEME_USED="$(echo ${THEME_USED} | sed 's/\.zsh-theme$//g')"
 
 function banner() {
 
@@ -104,13 +104,15 @@ function selectZshTheme() {
 
       if sed -i "s/ZSH_THEME=\"${ZSH_CONFIGURATION_THEME_USED}\"/ZSH_THEME=\"${CHOICE}\"/g" ${ZSH_CONFIGURATION_PATH}; then
 
-        if [ ! -f ${THEME_USED_PATH}/${THEME_USED_FILE_NAME} ]; then
+        mkdir -p "${THEME_USED_PATH}"
 
-          echo -e "${ZSHTHEME_FILE_NAME[INDEX_THEME]}" >> ${THEME_USED_PATH}/${THEME_USED_FILE_NAME}
+        if [ ! -s ${THEME_USED_PATH}/${THEME_USED_FILE_NAME} ] || [ -z "${THEME_USED}" ]; then
 
-        elif [ -f ${THEME_USED_PATH}/${THEME_USED_FILE_NAME} ]; then
+          printf '%s\n' "${ZSHTHEME_FILE_NAME[INDEX_THEME]}" > ${THEME_USED_PATH}/${THEME_USED_FILE_NAME}
 
-          sed -i "s/${THEME_USED}/${ZSHTHEME_FILE_NAME[INDEX_THEME]}/g" ${THEME_USED_PATH}/${THEME_USED_FILE_NAME}
+        else
+
+          sed -i "s|${THEME_USED}|${ZSHTHEME_FILE_NAME[INDEX_THEME]}|g" ${THEME_USED_PATH}/${THEME_USED_FILE_NAME}
 
         fi
 
@@ -145,6 +147,21 @@ function selectZshTheme() {
 function main() {
 
   trap 'handleInterruptByUser "Interrupt by User"' 2
+
+  if [ ! -s ${THEME_USED_PATH}/${THEME_USED_FILE_NAME} ] || [ -z "${THEME_USED}" ]; then
+
+    mkdir -p "${THEME_USED_PATH}"
+
+    if [ "${GET_ZSH_THEME_USED}" == "powerlevel10k/powerlevel10k" ]; then
+      THEME_USED="powerlevel10k/powerlevel10k"
+    else
+      THEME_USED="${GET_ZSH_THEME_USED}.zsh-theme"
+    fi
+
+    printf '%s\n' "${THEME_USED}" > ${THEME_USED_PATH}/${THEME_USED_FILE_NAME}
+    ZSH_CONFIGURATION_THEME_USED="$(echo ${THEME_USED} | sed 's/\.zsh-theme$//g')"
+
+  fi
 
   if [ "${GET_ZSH_THEME_USED}" == "powerlevel10k/powerlevel10k" ]; then
     THEME_USED+="/powerlevel10k"

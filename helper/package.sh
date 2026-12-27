@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
 PACKAGES=(
-  awesomeshot bat curl clang eza fzf git imagemagick
-  inotify-tools lf mpd mpc neovim openssh
-  neofetch termux-api tmux zsh
+  awesomeshot bat cloudflared curl clang eza ffmpeg fzf git gping
+  imagemagick inotify-tools lf mpd mpc neofetch neovim nodejs
+  openssh python sshpass termux-api tmux zsh
 )
 
 function packages() {

@@ -2,6 +2,8 @@
 
 <p align="center">This is my personal configuration for my favorite Termux</p>
 
+> Personal fork of [mayTermux/myTermux](https://github.com/mayTermux/myTermux), optimized for my daily Termux setup.
+
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/license-GPL-blue.svg"></a>
   <a href="https://github.com/mayTermux/awesomeshot/releases"><img src="https://img.shields.io/github/release/mayTermux/myTermux.svg"></a>
@@ -47,7 +49,7 @@ pkg i -y git bc
   <summary><strong>Clone or Download This Repository</strong></summary>
 
 ```bash
-git clone --depth=1 https://github.com/mayTermux/myTermux.git
+git clone --depth=1 https://github.com/arifnurrohim/myTermux.git
 ```
 
   </details>
@@ -88,6 +90,21 @@ export COLUMNS LINES
 ![banner_out](https://user-images.githubusercontent.com/64394320/170211059-9d740d4f-b657-4da5-a319-a3e09af0be3b.png)
 
 > Then follow the installation until it's finished
+
+  </details>
+
+  <details>
+  <summary><strong>Private SSH credentials</strong></summary>
+
+The `loc`, `tal`, and `dolls` aliases use `sshpass -e`, so the password is never
+stored in this repository. Create a private file once (it is ignored by git):
+
+```bash
+mkdir -p ~/.config/mytermux
+cp ~/.config/mytermux/secrets.zsh.example ~/.config/mytermux/secrets.zsh
+chmod 600 ~/.config/mytermux/secrets.zsh
+nvim ~/.config/mytermux/secrets.zsh
+```
 
   </details>
 

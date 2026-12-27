@@ -15,7 +15,7 @@ INDEX_LOOP=0
 
 THEME_USED_PATH="${HOME}/.config/mytermux/colorscheme"
 THEME_USED_FILE_NAME="used.log"
-THEME_USED="$(cat ${THEME_USED_PATH}/${THEME_USED_FILE_NAME})"
+THEME_USED="$(cat ${THEME_USED_PATH}/${THEME_USED_FILE_NAME} 2>/dev/null)"
 
 TERMUX_CONFIGURATION_PATH="${HOME}/.termux"
 TERMUX_CONFIGURATION_COLOR_FILE_NAME="colors.properties"
@@ -91,13 +91,15 @@ function selectTheme() {
 
         termux-reload-settings
 
-        if [ ! -f ${THEME_USED_PATH}/${THEME_USED_FILE_NAME} ]; then
+        mkdir -p "${THEME_USED_PATH}"
 
-          echo -e "${CHOICE}" >> ${THEME_USED_PATH}/${THEME_USED_FILE_NAME}
+        if [ ! -s ${THEME_USED_PATH}/${THEME_USED_FILE_NAME} ] || [ -z "${THEME_USED}" ]; then
 
-        elif [ -f ${THEME_USED_PATH}/${THEME_USED_FILE_NAME} ]; then
+          printf '%s\n' "${CHOICE}" > ${THEME_USED_PATH}/${THEME_USED_FILE_NAME}
 
-          sed -i "s/${THEME_USED}/${CHOICE}/g" ${THEME_USED_PATH}/${THEME_USED_FILE_NAME}
+        else
+
+          sed -i "s|${THEME_USED}|${CHOICE}|g" ${THEME_USED_PATH}/${THEME_USED_FILE_NAME}
 
         fi
 

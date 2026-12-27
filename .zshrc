@@ -1,9 +1,9 @@
 export ZSH=$HOME/.oh-my-zsh
-ZSH_THEME="ma"
+ZSH_THEME="rounded-custom"
 plugins=(
-  git 
-  zsh-autosuggestions 
-  zsh-syntax-highlighting 
+  git
+  zsh-autosuggestions
+  zsh-syntax-highlighting
   bgnotify
   zsh-fzf-history-search
   zsh-autocomplete
@@ -12,13 +12,13 @@ plugins=(
 PATH="$PREFIX/bin:$HOME/.local/bin:$PATH"
 export PATH
 
-LINK="https://github.com/mayTermux"
+LINK="https://github.com/arifnurrohim"
 export LINK
 
-LINK_SSH="git@github.com:mayTermux"
+LINK_SSH="git@github.com:arifnurrohim"
 export LINK_SSH
 
-export TERM=xterm-256color 
+export TERM=xterm-256color
 
 source $ZSH/oh-my-zsh.sh
 source $HOME/.config/lf/icons
@@ -29,3 +29,10 @@ source $HOME/.config/lf/icons
 
 source $HOME/.aliases
 source $HOME/.autostart
+
+# Custom silent reset using stty
+reset() {
+  stty sane
+  tput reset
+  clear
+}
