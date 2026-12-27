@@ -4,6 +4,7 @@ HELPERS=(
   colors animation banner package switchcase
   dotfiles clone themes nvchad utility
   stat signal screen cursor finish
+  credentials
 )
 
 for HELPER in ${HELPERS[@]}; do
@@ -34,6 +35,8 @@ function main() {
 
   NvChad
   utility
+
+  credentialsRestore
 
   mainAlert
 

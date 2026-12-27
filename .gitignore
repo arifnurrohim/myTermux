@@ -1,6 +1,11 @@
 # Private credentials (never commit)
 .config/mytermux/secrets.zsh
 
+# Never commit plaintext credential archives (only .enc belongs in git)
+credentials/*.tar
+credentials/*.tar.gz
+credentials/*.tmp
+
 # Installer backups
 *.backup
 *.backup/

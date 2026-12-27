@@ -97,6 +97,34 @@ export COLUMNS LINES
   </details>
 
   <details>
+  <summary><strong>Encrypted GitHub + OpenCode credentials</strong></summary>
+
+This repo includes an encrypted backup at
+`credentials/credentials.tar.gz.enc` containing:
+
+- `~/.config/gh/config.yml` and `~/.config/gh/hosts.yml`
+- `~/.config/opencode/` config files
+- `~/.local/share/opencode/auth.json`
+- `~/.local/state/opencode/` settings
+
+The archive is encrypted with AES-256-CBC + PBKDF2 (200k iterations). The
+passphrase is **never** stored in this repo. On the original device it is kept
+at `~/.config/mytermux/credentials.pass` (`chmod 600`).
+
+```bash
+# refresh encrypted backup after changing token/settings
+./helper/credentials.sh backup
+
+# restore on a new device (also offered during ./install.sh)
+./helper/credentials.sh restore
+```
+
+Store the passphrase somewhere safe (password manager). Losing it means the
+encrypted backup cannot be recovered.
+
+  </details>
+
+  <details>
   <summary><strong>Private SSH credentials</strong></summary>
 
 The `loc`, `tal`, and `dolls` aliases use `sshpass -e`, so the password is never
