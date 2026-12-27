@@ -2,7 +2,7 @@
 
 PACKAGES=(
   awesomeshot bat curl clang eza fzf git imagemagick
-  inotify-tools lf mpd mpc neofetch neovim opencode openssh
+  inotify-tools lf mpd mpc neofetch neovim openssh
   termux-api tmux zsh
 )
 
@@ -13,6 +13,7 @@ OPTIONAL_PACKAGES=(
   ffmpeg
   gping
   nodejs
+  opencode
   python
   sshpass
 )
@@ -22,6 +23,7 @@ OPTIONAL_DESCRIPTIONS=(
   "Video converter (convi alias)"
   "Ping with graph (gp alias)"
   "JavaScript runtime (repocek alias)"
+  "AI coding agent (installs bun, ripgrep)"
   "Python runtime (speedtest, ubl-go)"
   "SSH password helper (loc, tal, dolls)"
 )
