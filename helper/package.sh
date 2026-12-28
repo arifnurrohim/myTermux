@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 
 PACKAGES=(
-  awesomeshot bat curl clang eza fzf git imagemagick
-  inotify-tools lf mpd mpc neofetch neovim openssh
-  termux-api tmux zsh
+  bat bc curl clang eza fzf git imagemagick
+  inotify-tools lf make mpd mpc ncurses-utils neofetch neovim
+  openssh termux-api tmux zsh
 )
 
 # Extra tools used by this configuration. These are selectable during install
@@ -127,11 +127,52 @@ function installPackageList() {
 
 }
 
+function installAwesomeshot() {
+
+  if command -v awesomeshot &> /dev/null; then
+    return 0
+  fi
+
+  local temp_base temp_dir prefix
+  temp_base="${TMPDIR:-${PREFIX:-/tmp}/tmp}"
+  prefix="${PREFIX:-/data/data/com.termux/files/usr}"
+
+  mkdir -p "${temp_base}" 2> /dev/null
+  temp_dir="$(mktemp -d "${temp_base}/mytermux-awesomeshot.XXXXXX" 2> /dev/null)" \
+    || temp_dir="$(mktemp -d)" \
+    || {
+      stat "ERROR" "Danger" "Cannot create temporary directory for awesomeshot.\n"
+      return 1
+    }
+
+  start_animation "       Installing ${COLOR_WARNING}'${COLOR_SUCCESS}awesomeshot${COLOR_WARNING}'${COLOR_BASED} ..."
+
+  # awesomeshot is not available in the Termux repository, so install it from
+  # the termux branch of its GitHub source. Remove any old library directory so
+  # make's `cp -R lib .../lib/awesomeshot` does not nest it on reinstall.
+  if git clone --depth 1 --branch termux https://github.com/Awesomesh0t/awesomeshot.git "${temp_dir}/awesomeshot" &> /dev/null \
+    && rm -rf "${prefix}/lib/awesomeshot" \
+    && make -C "${temp_dir}/awesomeshot" install &> /dev/null \
+    && command -v awesomeshot &> /dev/null; then
+
+    stop_animation 0
+
+  else
+
+    stop_animation 1
+
+  fi
+
+  rm -rf "${temp_dir}"
+
+}
+
 function installPackages() {
 
   echo -e "\n‏‏‎‏‏‎ ‎ ‎‏‏‎  ‎📦 Downloading Packages\n"
 
   installPackageList "${PACKAGES[@]}"
+  installAwesomeshot
 
   setCursor on
 

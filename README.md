@@ -89,11 +89,13 @@ export COLUMNS LINES
 
 ![banner_out](https://user-images.githubusercontent.com/64394320/170211059-9d740d4f-b657-4da5-a319-a3e09af0be3b.png)
 
-> Then follow the installation until it's finished. After the main packages,
-> the installer shows optional packages (`cloudflared`, `ffmpeg`, `gping`,
-> `nodejs`, `opencode`, `python`, `sshpass`) that you can select by number,
-> install `all`, or skip with Enter. Selecting `opencode` also installs its
-> `bun` and `ripgrep` dependencies.
+> Then follow the installation until it's finished. `awesomeshot` is not in
+> the default Termux repository, so the installer builds it from its `termux`
+> source branch after installing the other main packages. After the main
+> packages, the installer shows optional packages (`cloudflared`, `ffmpeg`,
+> `gping`, `nodejs`, `opencode`, `python`, `sshpass`) that you can select by
+> number, install `all`, or skip with Enter. Selecting `opencode` also installs
+> its `bun` and `ripgrep` dependencies.
 
   </details>
 
