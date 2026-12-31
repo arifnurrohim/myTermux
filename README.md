@@ -103,9 +103,9 @@ export COLUMNS LINES
   <summary><strong>Change rxfetch device info</strong></summary>
 
 By default `rxfetch` reads the phone model, Android version, and kernel from
-the actual device, and uses `git config --global user.email` for the email.
-Custom values are stored in `~/.config/mytermux/rxfetch.conf`; leave input
-empty to reset a field back to the device default.
+the actual device, and shows `example@example.com` for the email. Custom values
+are stored in `~/.config/mytermux/rxfetch.conf`; leave input empty to reset a
+field back to the default.
 
 ```bash
 setdevicephone    # custom phone/model shown by rxfetch

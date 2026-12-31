@@ -31,10 +31,7 @@ if [ -f "${RXFETCH_CONFIG}" ]; then
 fi
 
 function getDefaultEmail() {
-  local email
-  email="$(git config --global user.email 2>/dev/null)"
-  [ -n "${email}" ] || email="${USER:-user}@localhost"
-  printf '%s' "${email}"
+  printf '%s' "example@example.com"
 }
 
 function getCodeName() {

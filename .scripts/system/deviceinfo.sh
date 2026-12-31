@@ -92,8 +92,7 @@ function setOs() {
 
 function setEmail() {
   local email user domain default_email
-  default_email="$(git config --global user.email 2>/dev/null)"
-  [ -n "${default_email}" ] || default_email="${USER:-user}@localhost"
+  default_email="example@example.com"
 
   while :; do
     read -r -p "Email (user@domain, empty = reset to: ${default_email}): " email
