@@ -23,29 +23,94 @@ c8=${black}
 c9=${bgyellow}
 c10=${bgwhite}
 
+# Custom values written by setdevicephone/setdeviceos/setdeviceemail/setdevicekernel.
+# When unset, rxfetch uses data read from the actual device.
+RXFETCH_CONFIG="${RXFETCH_CONFIG:-${HOME}/.config/mytermux/rxfetch.conf}"
+if [ -f "${RXFETCH_CONFIG}" ]; then
+  source "${RXFETCH_CONFIG}"
+fi
+
+function getDefaultEmail() {
+  local email
+  email="$(git config --global user.email 2>/dev/null)"
+  [ -n "${email}" ] || email="${USER:-user}@localhost"
+  printf '%s' "${email}"
+}
+
 function getCodeName() {
-  codename="jobs.arifnurrohim"
+  local email
+  email="${RXFETCH_EMAIL:-$(getDefaultEmail)}"
+  codename="${email%%@*}"
 }
 
 function getClientBase() {
-  client_base="gmail.com"
+  local email
+  email="${RXFETCH_EMAIL:-$(getDefaultEmail)}"
+  if [[ "${email}" == *@* ]]; then
+    client_base="${email#*@}"
+  else
+    client_base="${email}"
+  fi
 }
 
 function getModel() {
-  local market_name
-  market_name="$(getprop ro.product.marketname 2>/dev/null)"
-  model="${market_name:-POCO F6}"
+  if [ -n "${RXFETCH_PHONE:-}" ]; then
+    model="${RXFETCH_PHONE}"
+    return
+  fi
+
+  local market_name="" model_name="" brand="" value prop
+  for prop in ro.product.marketname ro.product.vendor.marketname ro.product.odm.marketname ro.product.system.marketname; do
+    value="$(getprop "${prop}" 2>/dev/null)"
+    if [ -n "${value}" ]; then
+      market_name="${value}"
+      break
+    fi
+  done
+
+  model_name="$(getprop ro.product.model 2>/dev/null)"
+  brand="$(getprop ro.product.brand 2>/dev/null)"
+
+  if [ -n "${market_name}" ]; then
+    model="${market_name}"
+  elif [ -n "${model_name}" ] && [ -n "${brand}" ]; then
+    case "${model_name}" in
+      "${brand}"*) model="${model_name}" ;;
+      *) model="${brand} ${model_name}" ;;
+    esac
+  elif [ -n "${model_name}" ]; then
+    model="${model_name}"
+  elif [ -n "${brand}" ]; then
+    model="${brand}"
+  else
+    model="Unknown Device"
+  fi
 }
 
 function getDistro() {
+  if [ -n "${RXFETCH_OS:-}" ]; then
+    os="${RXFETCH_OS}"
+    return
+  fi
+
   local version
   version="$(getprop ro.build.version.release 2>/dev/null)"
-  os="Android ${version:-16}"
+  if [ -n "${version}" ]; then
+    os="Android ${version}"
+  else
+    os="$(uname -s 2>/dev/null)"
+    [ -n "${os}" ] || os="Unknown OS"
+  fi
 }
 
 function getKernel() {
+  if [ -n "${RXFETCH_KERNEL:-}" ]; then
+    kernel="${RXFETCH_KERNEL}"
+    return
+  fi
+
   kernel="$(uname -r 2>/dev/null)"
-  [ -n "${kernel}" ] || kernel="6.1.166-Dolls-1.0.3-Stable-Perf"
+  [ -n "${kernel}" ] || kernel="Unknown Kernel"
 }
 
 function getTotalPackages() {

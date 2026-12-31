@@ -1,59 +1,116 @@
 #!/usr/bin/env bash
 
-# Update device info shown by rxfetch.
+# Set custom rxfetch values. Empty input resets the selected field to the
+# value read from the actual device.
 # Usage: deviceinfo.sh {phone|os|email|kernel}
 
-RXFETCH_FILE="${RXFETCH_FILE:-${HOME}/.local/bin/rxfetch}"
+RXFETCH_CONFIG="${RXFETCH_CONFIG:-${HOME}/.config/mytermux/rxfetch.conf}"
 
 function fail() {
   echo "Error: $*" >&2
   exit 1
 }
 
-[[ -f "${RXFETCH_FILE}" ]] || fail "rxfetch not found: ${RXFETCH_FILE}"
+function loadConfig() {
+  RXFETCH_PHONE=""
+  RXFETCH_OS=""
+  RXFETCH_EMAIL=""
+  RXFETCH_KERNEL=""
 
-function escapeSed() {
-  printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'
+  if [ -f "${RXFETCH_CONFIG}" ]; then
+    # shellcheck source=/dev/null
+    source "${RXFETCH_CONFIG}"
+  fi
 }
 
-function replaceLine() {
-  local pattern="$1"
-  local replacement="$2"
+function saveConfig() {
+  local dir tmp
+  dir="$(dirname "${RXFETCH_CONFIG}")"
 
-  grep -qE "^[[:space:]]*${pattern}=" "${RXFETCH_FILE}" || fail "Pattern '${pattern}=' not found in ${RXFETCH_FILE}"
+  mkdir -p "${dir}" || fail "Cannot create ${dir}"
+  tmp="$(mktemp "${dir}/rxfetch.conf.XXXXXX")" || fail "Cannot create temporary config file"
 
-  local escaped
-  escaped="$(escapeSed "${replacement}")"
-  sed -i -E "s|^[[:space:]]*${pattern}=.*|  ${pattern}=\"${escaped}\"|" "${RXFETCH_FILE}"
+  {
+    echo "# Custom rxfetch overrides (managed by setdevice* commands)."
+    echo "# Empty or missing values fall back to the actual device."
+    printf 'RXFETCH_PHONE=%q\n' "${RXFETCH_PHONE:-}"
+    printf 'RXFETCH_OS=%q\n' "${RXFETCH_OS:-}"
+    printf 'RXFETCH_EMAIL=%q\n' "${RXFETCH_EMAIL:-}"
+    printf 'RXFETCH_KERNEL=%q\n' "${RXFETCH_KERNEL:-}"
+  } > "${tmp}" || { rm -f "${tmp}"; fail "Cannot write ${RXFETCH_CONFIG}"; }
+
+  chmod 600 "${tmp}" 2>/dev/null
+  mv -f "${tmp}" "${RXFETCH_CONFIG}" || { rm -f "${tmp}"; fail "Cannot save ${RXFETCH_CONFIG}"; }
+}
+
+function currentPhone() {
+  local market_name model_name brand
+  market_name="$(getprop ro.product.marketname 2>/dev/null)"
+  model_name="$(getprop ro.product.model 2>/dev/null)"
+  brand="$(getprop ro.product.brand 2>/dev/null)"
+  if [ -n "${market_name}" ]; then
+    printf '%s' "${market_name}"
+  elif [ -n "${model_name}" ] && [ -n "${brand}" ]; then
+    case "${model_name}" in
+      "${brand}"*) printf '%s' "${model_name}" ;;
+      *) printf '%s %s' "${brand}" "${model_name}" ;;
+    esac
+  elif [ -n "${model_name}" ]; then
+    printf '%s' "${model_name}"
+  else
+    printf '%s' "${brand:-Unknown Device}"
+  fi
 }
 
 function setPhone() {
   local value
-  read -r -p "Phone name (e.g. POCO F6): " value
-  [[ -n "${value}" ]] || { echo "Cancelled."; return 1; }
-  replaceLine "model" "${value}"
-  echo "rxfetch phone set to: ${value}"
+  read -r -p "Phone name (empty = device default: $(currentPhone)): " value
+  loadConfig
+  RXFETCH_PHONE="${value}"
+  saveConfig
+  if [ -n "${value}" ]; then
+    echo "rxfetch phone set to: ${value}"
+  else
+    echo "rxfetch phone reset to device default: $(currentPhone)"
+  fi
 }
 
 function setOs() {
-  local value
-  read -r -p "OS name (e.g. Android 16): " value
-  [[ -n "${value}" ]] || { echo "Cancelled."; return 1; }
-  replaceLine "os" "${value}"
-  echo "rxfetch OS set to: ${value}"
+  local value version default_os
+  version="$(getprop ro.build.version.release 2>/dev/null)"
+  default_os="Android ${version:-unknown}"
+  read -r -p "OS name (empty = device default: ${default_os}): " value
+  loadConfig
+  RXFETCH_OS="${value}"
+  saveConfig
+  if [ -n "${value}" ]; then
+    echo "rxfetch OS set to: ${value}"
+  else
+    echo "rxfetch OS reset to device default: ${default_os}"
+  fi
 }
 
 function setEmail() {
-  local email user domain
+  local email user domain default_email
+  default_email="$(git config --global user.email 2>/dev/null)"
+  [ -n "${default_email}" ] || default_email="${USER:-user}@localhost"
+
   while :; do
-    read -r -p "Email (user@domain, empty to cancel): " email
-    [[ -n "${email}" ]] || { echo "Cancelled."; return 1; }
+    read -r -p "Email (user@domain, empty = reset to: ${default_email}): " email
+    if [ -z "${email}" ]; then
+      loadConfig
+      RXFETCH_EMAIL=""
+      saveConfig
+      echo "rxfetch email reset to default: ${default_email}"
+      return 0
+    fi
 
     if [[ "${email}" =~ ^([^@[:space:]]+)@([^@[:space:]]+)$ ]]; then
       user="${BASH_REMATCH[1]}"
       domain="${BASH_REMATCH[2]}"
-      replaceLine "codename" "${user}"
-      replaceLine "client_base" "${domain}"
+      loadConfig
+      RXFETCH_EMAIL="${email}"
+      saveConfig
       echo "rxfetch email set to: ${user}@${domain}"
       return 0
     fi
@@ -63,16 +120,16 @@ function setEmail() {
 }
 
 function setKernel() {
-  local value
-  read -r -p "Kernel (empty = actual device kernel): " value
-
-  if [[ -z "${value}" ]]; then
-    value='$(uname -r 2>/dev/null)'
-    replaceLine "kernel" "${value}"
-    echo "rxfetch kernel set to actual device kernel: $(uname -r 2>/dev/null)"
-  else
-    replaceLine "kernel" "${value}"
+  local value actual_kernel
+  actual_kernel="$(uname -r 2>/dev/null)"
+  read -r -p "Kernel (empty = device default: ${actual_kernel}): " value
+  loadConfig
+  RXFETCH_KERNEL="${value}"
+  saveConfig
+  if [ -n "${value}" ]; then
     echo "rxfetch kernel set to: ${value}"
+  else
+    echo "rxfetch kernel reset to device default: ${actual_kernel}"
   fi
 }
 
